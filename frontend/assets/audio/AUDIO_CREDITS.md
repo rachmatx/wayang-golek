@@ -55,7 +55,7 @@ Musik latar lama merupakan sampel lintas tradisi; **bukan** rekaman autentik khu
 
 Semar dan Bagong menggunakan naskah original aplikasi serta profil suara browser yang berbeda. Ketersediaan suara Indonesia bergantung pada perangkat. Tidak memakai ulang rekaman Cepot sebagai suara Bagong. Karakter lama dan berkasnya tetap menjadi arsip teknis.
 
-Pembaruan 29 November 2026: lakon mini memakai kembali berkas dialog di atas. Setiap giliran lakon dipetakan ke baris manual dengan gestur dan nomor giliran yang sama (`js/story_voice.js`), dan teks balon ikut diganti supaya caption cocok dengan audio. Tidak ada berkas audio baru. Semar dan Bagong tetap memakai TTS perangkat karena tidak memiliki koleksi rekaman.
+Pembaruan 29 November 2026: lakon mini memakai kembali berkas dialog di atas. Setiap giliran lakon dipetakan ke baris manual dengan gestur dan nomor giliran yang sama (`js/story_voice.js`), dan teks balon ikut diganti supaya caption cocok dengan audio. Untuk Semar dan Bagong, 36 berkas baru di `dialog/semar/` dan `dialog/bagong/` dibangkitkan dari 18 baris lakon dengan **edge-tts 7.3.1**, suara `id-ID-ArdiNeural`, rate/pitch dibedakan per tokoh (Semar lebih pelan dan rendah, Bagong lebih cepat dan tinggi). Generator: `frontend/tools/generate_story_voice.py`; peta: `js/story_audio.js`. edge-tts memakai layanan Edge Read Aloud yang tidak resmi sebagai API dan dapat berubah; kualitas hasil tidak diklaim setara rekaman Fish Audio di atas. Suara manual Semar/Bagong di luar lakon tetap memakai TTS perangkat.
 
 ## Kontrol audio v0.3.1 — 18 November 2026
 

@@ -12,13 +12,17 @@ const req = createRequire(import.meta.url);
 
 globalThis.window = {};
 delete req.cache[req.resolve(join(root, "js", "dialog_audio.js"))];
+delete req.cache[req.resolve(join(root, "js", "story_audio.js"))];
 delete req.cache[req.resolve(join(root, "js", "story_voice.js"))];
 req(join(root, "js", "dialog_audio.js"));
+req(join(root, "js", "story_audio.js"));
 req(join(root, "js", "story_voice.js"));
 const StoryVoice = globalThis.window.StoryVoice;
 const DialogAudio = globalThis.window.DialogAudio;
 
-const BERKAS = Object.keys(DialogAudio);
+// Empat tokoh dengan koleksi rekaman manual; Semar/Bagong punya peta lakon
+// sendiri (lakon-*.mp3) dan diuji terpisah.
+const BERKAS = ["klasik", "arjuna", "gatotkaca", "cepot"];
 
 test("lakon memakai rekaman gestur untuk tokoh yang punya suara", function () {
   for (const karakter of BERKAS) {
@@ -40,11 +44,21 @@ test("giliran berbeda memakai nomor berkas berbeda", function () {
   assert.equal(DialogAudio.gatotkaca[reply], "dialog/gatotkaca/gestur-jempol-2.mp3");
 });
 
-test("tokoh tanpa rekaman dan gestur tak dikenal jatuh ke naskah asli", function () {
-  assert.equal(StoryVoice.line("semar", "telapak_terbuka", "lead", "naskah"),
-    "naskah", "Semar seharusnya tetap TTS");
-  assert.equal(StoryVoice.line("bagong", "telunjuk", "reply", "naskah"), "naskah");
+test("Semar dan Bagong punya rekaman untuk 18 baris lakon", function () {
+  for (const karakter of ["semar", "bagong"]) {
+    assert.ok(DialogAudio[karakter], `${karakter} belum punya peta audio`);
+    const entri = Object.entries(DialogAudio[karakter]);
+    assert.equal(entri.length, 18, `${karakter} harusnya punya 18 baris`);
+    for (const [kalimat, berkas] of entri) {
+      assert.equal(existsSync(join(root, "assets", "audio", berkas)), true, `${berkas} tidak ada`);
+      assert.equal(StoryVoice.line(karakter, "gestur_tidak_ada", "lead", kalimat), kalimat);
+    }
+  }
+});
+
+test("gestur tak dikenal jatuh ke naskah asli", function () {
   assert.equal(StoryVoice.line("gatotkaca", "tidak_ada", "lead", "naskah"), "naskah");
+  assert.equal(StoryVoice.line("semar", "", "lead", "naskah"), "naskah");
 });
 
 test("app.js dan index.html menyambungkan pemetaan lakon", function () {
@@ -52,7 +66,10 @@ test("app.js dan index.html menyambungkan pemetaan lakon", function () {
   const html = readFileSync(join(root, "index.html"), "utf8");
   assert.match(app, /StoryVoice\.line\(/, "app.js tidak memakai pemetaan lakon");
   assert.match(app, /teksLakon\(p, cue\)/, "teks balon tidak diganti");
+  const peta = html.indexOf("js/story_audio.js");
   const skrip = html.indexOf("js/story_voice.js");
+  assert.ok(peta > 0, "story_audio.js tidak dimuat");
   assert.ok(skrip > 0, "story_voice.js tidak dimuat");
+  assert.ok(peta < skrip, "story_audio.js harus dimuat sebelum story_voice.js");
   assert.ok(skrip < html.indexOf("js/app.js"), "story_voice.js harus dimuat sebelum app.js");
 });

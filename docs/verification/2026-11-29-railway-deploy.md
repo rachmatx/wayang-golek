@@ -57,9 +57,11 @@ Setelah commit perbaikan ini, Railway perlu menjalankan deploy ulang dari commit
 ## Suara dialog lakon
 
 - `frontend/js/story_voice.js` memetakan giliran lakon ke baris manual dengan gestur dan nomor giliran yang sama; `app.js` memakainya untuk teks balon dan perintah `Teater.say`.
-- Berkas MP3 yang dipakai sudah ada di `assets/audio/dialog/<karakter>/`; tidak ada aset baru.
-- `node --test frontend/tools/test_story_voice.mjs`: 4 pemeriksaan lolos (pemetaan keempat tokoh berkas, lead/reply berbeda, fallback Semar/Bagong dan gestur tak dikenal, sambungan di app.js/index.html).
-- Total `node --test frontend/tools/test_*.mjs`: **207 lulus, 0 gagal**.
+- Berkas MP3 yang dipakai sudah ada di `assets/audio/dialog/<karakter>/` untuk Klasik/Arjuna/Gatotkaca/Cepot.
+- `frontend/tools/generate_story_voice.py` membaca 18 baris dari `performance-core.js`, menghasilkan 36 MP3 edge-tts (`id-ID-ArdiNeural`, rate/pitch berbeda) untuk Semar dan Bagong, lalu menulis `js/story_audio.js`. Generator hanya dipakai saat build aset; tidak ada dependensi baru di `requirements.txt`.
+- `node --test frontend/tools/test_story_voice.mjs`: 5 pemeriksaan lolos, termasuk 18 baris per tokoh dan keberadaan berkasnya.
+- Total `node --test frontend/tools/test_*.mjs`: **208 lulus, 0 gagal**.
+- QA browser: saat **Tonton contoh** dengan P2 Bagong, jaringan memuat `assets/audio/dialog/bagong/lakon-01-jempol-reply.mp3` dan `lakon-02-telunjuk-reply.mp3` (206), bukan TTS.
 
 ## Batas verifikasi
 
