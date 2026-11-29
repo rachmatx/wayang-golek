@@ -55,6 +55,8 @@
     kameraMuat: false,
     kameraTersedia: false,
     cameraMode: "server",       // "server" | "browser"
+    cameraTouched: false,       // pengguna sudah memilih mode sendiri
+    cameraPreference: null,
     browserCamera: null,
     browserLoading: false,
     characterLoading: false,
@@ -92,6 +94,12 @@
     await loadCharacters();
     buildCharacters();
     Panel.init();
+    try { app.cameraPreference = localStorage.getItem("wayang.camera-mode"); } catch (_) {}
+    if (app.cameraPreference === "browser") {
+      app.cameraMode = "browser";
+      app.cameraTouched = true;
+      app.kameraAktif = false;
+    }
     setInterval(() => { if (!document.hidden) syncInputStatus(); }, 500);
     document.addEventListener('visibilitychange', syncInputStatus);
     document.addEventListener('wayang:stage-open', () => stagePresence.reset());
@@ -818,13 +826,14 @@
 
     const browser = $("kontrol-kamera-browser");
     if (browser) browser.addEventListener("click", function () {
-      if (app.cameraMode === "browser") kembaliKeKameraServer();
+      if (app.browserCamera && app.browserCamera.isActive()) matikanKameraBrowser();
       else nyalakanKameraBrowser();
     });
+    const server = $("kontrol-kamera-server");
+    if (server) server.addEventListener("click", kembaliKeKameraServer);
     const mulai = $("start-browser-camera");
     if (mulai) mulai.addEventListener("click", function () {
-      if (app.cameraMode === "server") nyalakanKameraBrowser();
-      else if (app.browserCamera && app.browserCamera.isActive()) matikanKameraBrowser();
+      if (app.browserCamera && app.browserCamera.isActive()) matikanKameraBrowser();
       else nyalakanKameraBrowser();
     });
 
@@ -883,25 +892,33 @@
   }
 
   /* ---------- kamera browser (deteksi di perangkat pengunjung) ---------- */
+  function simpanCameraMode(mode) {
+    app.cameraTouched = true;
+    app.cameraPreference = mode;
+    try { localStorage.setItem("wayang.camera-mode", mode); } catch (_) {}
+  }
+
   function updateKameraUI() {
     const browser = app.cameraMode === "browser";
     const aktif = browser && app.browserCamera && app.browserCamera.isActive();
     const img = $("video-feed");
     const video = $("browser-video");
-    if (img) img.hidden = browser;
-    if (video) video.hidden = !browser;
+    // Sebelum izin diberikan, tetap tunjukkan placeholder, bukan video kosong.
+    if (img) img.hidden = browser && aktif;
+    if (video) video.hidden = !(browser && aktif);
     const pilih = $("kontrol-kamera");
     const segar = $("kontrol-kamera-segar");
     if (pilih) pilih.disabled = browser || app.kameraMuat || !app.kameraTersedia;
     if (segar) segar.disabled = browser;
     const tombol = $("kontrol-kamera-browser");
     if (tombol) {
-      tombol.textContent = browser ? "Kembali ke kamera server" : "Pakai kamera saya";
-      tombol.setAttribute("aria-pressed", String(browser));
+      tombol.textContent = aktif ? "Matikan kamera browser" : "Pakai kamera saya";
+      tombol.setAttribute("aria-pressed", String(aktif));
     }
+    const server = $("kontrol-kamera-server");
+    if (server) server.hidden = !browser;
     const mulai = $("start-browser-camera");
-    if (mulai) mulai.textContent = !browser ? "Pakai kamera saya" :
-      (aktif ? "Matikan kamera browser" : "Nyalakan kamera browser");
+    if (mulai) mulai.textContent = aktif ? "Matikan kamera browser" : "Pakai kamera saya";
   }
 
   function clearHands() {
@@ -919,6 +936,7 @@
     }
     app.browserLoading = true;
     app.cameraMode = "browser";
+    simpanCameraMode("browser");
     updateKameraUI();
     // Lepas webcam server supaya tidak menyita CPU/device secara sia-sia.
     if (app.ws) app.ws.send({ command: "set_camera", on: false });
@@ -962,6 +980,7 @@
   }
 
   function matikanKameraBrowser() {
+    simpanCameraMode("browser");
     if (app.browserCamera) app.browserCamera.stop();
     app.kameraAktif = false;
     input.intent = false;
@@ -976,6 +995,7 @@
 
   function kembaliKeKameraServer() {
     if (app.browserCamera && app.browserCamera.isActive()) matikanKameraBrowser();
+    simpanCameraMode("server");
     app.cameraMode = "server";
     app.cameraStreaming = false;
     const img = $("video-feed");
@@ -995,6 +1015,7 @@
       }
       return;
     }
+    simpanCameraMode("server");
     const terkirim = kirim({ command: "set_camera", on: hidup });
     /* Kalau tidak ada koneksi, jangan biarkan tombol menempel di state lama.
      * Terhubung lagi, health poll (4 detik) menulis ulang state yang benar. */
@@ -1048,10 +1069,29 @@
   function applyHealth(data) {
     input.modelLoaded = data.model_loaded;
     input.tracker = data.components && data.components.mediapipe;
+
+    /* Di hosting tanpa webcam, kamera browser adalah mode awal. Izin kamera
+     * tetap diminta lewat klik "Pakai kamera saya" (aturan browser). */
+    if (!app.cameraTouched && !app.cameraPreference && app.cameraMode === "server") {
+      if (data.camera_disabled === true) {
+        app.cameraMode = "browser";
+        app.kameraAktif = false;
+        app.cameraStreaming = false;
+        const img = $("video-feed");
+        if (img) img.src = "assets/kamera-off.svg";
+        Panel.setCamera(null, false);
+        if (window.Teater) Teater.setCamera(false);
+        updateKameraUI();
+        Panel.setHint("kamera browser siap — klik “Pakai kamera saya” untuk mengizinkan kamera");
+      }
+    }
+
     if (app.cameraMode === "browser") {
       // Kamera server tidak dipakai; gambar dan statusnya berasal dari browser.
       if (data.model_loaded === false) {
         Panel.setHint("model P2 belum terpasang — backend jalan tanpa model");
+      } else if (!app.browserLoading && !(app.browserCamera && app.browserCamera.isActive())) {
+        Panel.setHint("kamera browser siap — klik “Pakai kamera saya” untuk mengizinkan kamera");
       }
       return;
     }

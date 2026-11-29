@@ -43,6 +43,15 @@ Perbaikan yang diterapkan:
 - `Procfile` tetap dipertahankan untuk builder lama.
 - README diperbarui: deploy dari `main`, termasuk fallback start command manual di dashboard.
 
+## Mode awal kamera browser
+
+- `/api/health` kini mengabarkan `camera_disabled` dari `config.CAMERA_DISABLED`.
+- `railway.toml` menetapkan `WAYANG_CAMERA_DISABLED=1` lewat `deploy.variables`, jadi tidak bergantung variable manual di dashboard.
+- Frontend memakai penanda itu untuk memilih mode browser sebagai awal di cloud; pilihan pengguna disimpan di `localStorage` (`wayang.camera-mode`) dan selalu dihormati.
+- Izin kamera masih perlu satu klik **Pakai kamera saya** karena `getUserMedia` tidak boleh dipanggil otomatis saat halaman dibuka.
+- Tombol **Kamera server** ditambahkan di Pengaturan untuk berpindah kembali; mode latihan tetap tersedia.
+- `node --test frontend/tools/test_*.mjs`: **203 lulus, 0 gagal** setelah perubahan ini.
+
 Setelah commit perbaikan ini, Railway perlu menjalankan deploy ulang dari commit terbaru `main`, bukan build lama.
 
 ## Batas verifikasi

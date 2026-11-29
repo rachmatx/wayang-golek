@@ -85,6 +85,8 @@ for _folder in ("css", "js", "assets", "data"):
 async def health():
     data = state_mod.store.health()
     data["camera_backend"] = _pipeline.camera.last_error if _pipeline else ""
+    # Dipakai frontend untuk memilih kamera browser sebagai mode awal di cloud.
+    data["camera_disabled"] = config.CAMERA_DISABLED
     data["components"] = {
         "opencv": bool(_pipeline and _pipeline.camera.cv_available),
         "mediapipe": bool(_pipeline and _pipeline.processor.available),

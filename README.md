@@ -58,7 +58,7 @@ Aplikasi ini adalah satu layanan FastAPI yang menyajikan frontend sekaligus API 
 
 1. Push `main` ke GitHub. Di Railway pilih **New Project → Deploy from GitHub repo**, lalu pilih repository dan branch `main`.
 2. Biarkan builder mendeteksi Python. Versi dibatasi `3.11.11` oleh `runtime.txt`/`.python-version`, dependensi dipasang dari `requirements.txt`. Start command `python -m backend.app` didefinisikan eksplisit di `railway.toml` dan `railpack.json` (Procfile tetap disertakan sebagai fallback). `config.py` membaca `PORT` yang disuntik Railway dan bind ke `0.0.0.0`, jadi tidak perlu mengubah start command di dashboard. Kalau build tetap melaporkan *No start command detected*, isi manual **Settings → Deploy → Start Command** dengan `python -m backend.app`.
-3. Tambahkan environment variable `WAYANG_CAMERA_DISABLED=1` supaya backend tidak berulang kali mencoba membuka webcam yang tidak ada di server cloud.
+3. `WAYANG_CAMERA_DISABLED=1` sudah ditetapkan di `railway.toml`, supaya backend tidak berulang kali mencoba membuka webcam yang tidak ada di server cloud. Boleh juga ditambahkan manual di **Variables**; nilai dari file akan dipakai untuk deploy tersebut.
 4. Buka domain publik yang diberikan Railway (`<service>.up.railway.app`). Periksa status **terhubung** di kanan atas dan `GET /api/health` yang mengembalikan `"status": "ok"`.
 5. Untuk domain sendiri, buka **Settings → Domains → Custom Domain** dan ikuti petunjuk DNS Railway. Sertifikat HTTPS otomatis, sehingga koneksi WebSocket memakai `wss://`.
 
@@ -69,7 +69,8 @@ Server cloud tidak punya webcam. Klik **Pakai kamera saya** di panduan mulai ata
 - Deteksi tangan (MediaPipe Tasks Vision) berjalan di perangkat pengunjung. Aset WASM, model pelacak, dan bundle-nya disajikan aplikasi sendiri (`/js/vendor/mediapipe/...`, `/api/hand-model`), tidak bergantung CDN.
 - Yang dikirim ke backend hanya 21 landmark per tangan lewat WebSocket. Frame kamera tidak diunggah dan tidak direkam.
 - Klasifikasi MLP/RF, ambang keyakinan, dan smoother tetap di backend, memakai kode yang sama dengan kamera server.
-- Izin kamera diminta hanya setelah tombol ditekan; kamera browser memerlukan HTTPS (atau `localhost`). Tombol kamera / `K` menyalakan dan mematikan kamera browser selama mode ini aktif. **Kembali ke kamera server** tersedia di Pengaturan.
+- Di Railway, `WAYANG_CAMERA_DISABLED=1` membuat **kamera browser sebagai mode awal**, sehingga dropdown kamera server tidak perlu disentuh. Karena browser melarang izin otomatis, klik sekali **Pakai kamera saya** pada kunjungan pertama; pilihan mode disimpan di perangkat.
+- Izin kamera diminta hanya setelah tombol ditekan; kamera browser memerlukan HTTPS (atau `localhost`). Tombol kamera / `K` menyalakan dan mematikan kamera browser selama mode ini aktif. Tombol **Kamera server** di Pengaturan tersedia untuk kembali ke mode lama.
 - Mode latihan tanpa kamera (`D`) tetap bekerja walau kamera tidak diberikan.
 
 ## Kendali

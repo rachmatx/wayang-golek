@@ -21,6 +21,7 @@ const theater = readFileSync(join(root, "js", "theater.js"), "utf8");
 const app = readFileSync(join(root, "js", "app.js"), "utf8");
 const browserCamera = readFileSync(join(root, "js", "browser_camera.js"), "utf8");
 const protocol = readFileSync(join(root, "..", "backend", "protocol.py"), "utf8");
+const backendApp = readFileSync(join(root, "..", "backend", "app.py"), "utf8");
 
 test("ikon kamera ada di topbar, sejajar tombol suara", function () {
   assert.match(html, /id="tombol-kamera"[^>]*aria-pressed/, "tombol kamera tanpa aria-pressed");
@@ -82,6 +83,16 @@ test("kamera browser punya kontrol, preview lokal, dan modul deteksi", function 
   assert.match(browserCamera, /\/api\/hand-model/, "model pelacak tidak diambil dari backend");
   assert.doesNotMatch(browserCamera, /https?:\/\/cdn|jsdelivr|storage\.googleapis/,
     "deteksi bergantung pada layanan eksternal");
+});
+
+test("kamera browser menjadi mode awal saat kamera server tidak ada", function () {
+  assert.match(html, /id="kontrol-kamera-server"/, "tidak ada jalur kembali ke kamera server");
+  assert.match(backendApp, /data\["camera_disabled"\] = config\.CAMERA_DISABLED/,
+    "health tidak mengabarkan kamera server dinonaktifkan");
+  assert.match(app, /data\.camera_disabled === true/, "frontend tidak membaca penanda cloud");
+  assert.match(app, /wayang\.camera-mode/, "pilihan mode tidak disimpan");
+  assert.match(app, /!app\.cameraTouched/, "pilihan pengguna tidak dihormati");
+  assert.match(app, /app\.cameraMode = "browser"/, "mode awal tidak bisa beralih ke browser");
 });
 
 test("hasil kamera browser tidak tercampur dengan siaran kamera server", function () {
