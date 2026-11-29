@@ -19,6 +19,7 @@ const html = readFileSync(join(root, "index.html"), "utf8");
 const css = readFileSync(join(root, "css", "teater.css"), "utf8");
 const theater = readFileSync(join(root, "js", "theater.js"), "utf8");
 const app = readFileSync(join(root, "js", "app.js"), "utf8");
+const browserCamera = readFileSync(join(root, "js", "browser_camera.js"), "utf8");
 const protocol = readFileSync(join(root, "..", "backend", "protocol.py"), "utf8");
 
 test("ikon kamera ada di topbar, sejajar tombol suara", function () {
@@ -69,4 +70,24 @@ test("app.js mengirim perintah kamera dan mengisi dropdown dari /api/cameras", f
 test("kontrak hands[] beku: status kamera tidak nyelonong ke pesan prediksi", function () {
   assert.doesNotMatch(protocol, /camera_index|camera_aktif/, "field kamera masuk ke kontrak WebSocket");
   assert.match(protocol, /"hands":/, "kontrak hands[] hilang");
+});
+
+test("kamera browser punya kontrol, preview lokal, dan modul deteksi", function () {
+  assert.match(html, /id="kontrol-kamera-browser"/, "tombol kamera browser tidak ada di Pengaturan");
+  assert.match(html, /id="start-browser-camera"/, "tombol kamera browser tidak ada di panduan mulai");
+  assert.match(html, /id="browser-video"[^>]*playsinline[^>]*muted/, "preview kamera browser tidak ada");
+  assert.match(html, /js\/browser_camera\.js/, "modul browser_camera.js tidak dimuat");
+  assert.match(browserCamera, /HandLandmarker\.createFromOptions/, "HandLandmarker tidak dipakai");
+  assert.match(browserCamera, /getUserMedia/, "kamera pengunjung tidak diminta");
+  assert.match(browserCamera, /\/api\/hand-model/, "model pelacak tidak diambil dari backend");
+  assert.doesNotMatch(browserCamera, /https?:\/\/cdn|jsdelivr|storage\.googleapis/,
+    "deteksi bergantung pada layanan eksternal");
+});
+
+test("hasil kamera browser tidak tercampur dengan siaran kamera server", function () {
+  assert.match(app, /command: "browser_landmarks"/, "landmark browser tidak dikirim");
+  assert.match(app, /command: "browser_reset"/, "session browser tidak bisa direset");
+  assert.match(app, /message\.scope \|\| "server"/, "scope prediksi tidak dibaca");
+  assert.match(app, /scope !== app\.cameraMode/, "prediksi server/browser tidak dibedakan");
+  assert.match(protocol, /scope: str \| None = None/, "protocol tidak mendukung scope");
 });

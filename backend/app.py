@@ -22,6 +22,7 @@ from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 
+import browser_session  # noqa: E402
 import cameras  # noqa: E402
 import config  # noqa: E402
 import pipeline as pipeline_mod  # noqa: E402
@@ -107,6 +108,23 @@ async def gesture_map():
                             status_code=500)
 
 
+@app.get("/api/hand-model")
+async def hand_model():
+    """Model HandLandmarker untuk MediaPipe di browser pengunjung.
+
+    Disajikan dari berkas yang sama dengan backend supaya tidak perlu
+    menyalin biner 7,8 MB ke folder frontend atau bergantung pada CDN.
+    """
+    path = config.HAND_MODEL_PATH
+    if not path.exists():
+        return JSONResponse({"error": "hand_landmarker.task belum ada"}, status_code=404)
+    return FileResponse(
+        path,
+        media_type="application/octet-stream",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
 @app.get("/video_feed")
 async def video_feed():
     if not state_mod.store.health()["camera"]:
@@ -140,7 +158,8 @@ async def _send(ws: WebSocket, lock: asyncio.Lock, payload: dict) -> None:
         await ws.send_json(payload)
 
 
-async def handle_command(raw: str, ws: WebSocket, lock: asyncio.Lock) -> None:
+async def handle_command(raw: str, ws: WebSocket, lock: asyncio.Lock,
+                         session: browser_session.BrowserSession | None) -> None:
     try:
         message = json.loads(raw)
     except (TypeError, ValueError):
@@ -151,12 +170,29 @@ async def handle_command(raw: str, ws: WebSocket, lock: asyncio.Lock) -> None:
         await _send(ws, lock, {"type": "pong", "ts": time.time()})
         return
 
+    if command == "browser_landmarks":
+        # Klasifikasi berjalan di thread terpisah: model numpy/joblib bisa
+        # memakan waktu beberapa milidetik dan tidak boleh memblokir event loop.
+        if session is not None:
+            snapshot = await asyncio.to_thread(session.process, message)
+            await _send(ws, lock, protocol.prediction_message(snapshot, scope="browser"))
+        return
+
+    if command == "browser_reset":
+        if session is not None:
+            await asyncio.to_thread(session.reset)
+            snapshot = await asyncio.to_thread(session.process, {"hands": []})
+            await _send(ws, lock, protocol.prediction_message(snapshot, scope="browser"))
+        return
+
     if command == "set_model":
         name = str(message.get("model", "")).lower()
         ok = bool(_pipeline and _pipeline.models.set_active(name))
         if ok:
             state_mod.store.set_model(_pipeline.models.active, _pipeline.models.is_loaded)
             _pipeline.reset_smoothers()
+            if session is not None:
+                await asyncio.to_thread(session.reset)
         await _send(ws, lock, {"type": "ack", "command": "set_model",
                                "model": name, "ok": ok})
         return
@@ -185,6 +221,8 @@ async def handle_command(raw: str, ws: WebSocket, lock: asyncio.Lock) -> None:
         except (TypeError, ValueError):
             return
         value = _pipeline.set_threshold(value) if _pipeline else value
+        if session is not None:
+            value = await asyncio.to_thread(session.set_threshold, value)
         await _send(ws, lock, {"type": "ack", "command": "set_threshold",
                                "value": value})
         return
@@ -195,12 +233,16 @@ async def ws_predict(ws: WebSocket):
     await ws.accept()
     send_lock = asyncio.Lock()
     closed = asyncio.Event()
+    session = browser_session.BrowserSession(
+        models=_pipeline.models if _pipeline else None,
+        threshold=_pipeline.threshold if _pipeline else None,
+    )
 
     async def read_loop():
         try:
             while True:
                 raw = await ws.receive_text()
-                await handle_command(raw, ws, send_lock)
+                await handle_command(raw, ws, send_lock, session)
         except WebSocketDisconnect:
             pass
         except Exception:
@@ -218,7 +260,8 @@ async def ws_predict(ws: WebSocket):
             now = time.monotonic()
             # Kirim saat berubah, atau heartbeat 4x/detik supaya klien tahu hidup.
             if version != last_version or (now - last_sent) >= config.WS_HEARTBEAT_INTERVAL:
-                await _send(ws, send_lock, protocol.prediction_message(snapshot))
+                await _send(ws, send_lock,
+                            protocol.prediction_message(snapshot, scope="server"))
                 last_version = version
                 last_sent = now
             try:

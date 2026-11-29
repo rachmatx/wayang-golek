@@ -19,10 +19,10 @@ import time
 import config
 import stream
 from camera import Camera, cek_sinyal
-from features import normalize_landmarks
 from hand_processor import HandProcessor
 from hand_tracker import HandTracker
 from model_service import ModelService
+from recognition import proses_tangan
 from smoother import Smoother
 from state import store
 
@@ -34,6 +34,9 @@ class Pipeline(threading.Thread):
         super().__init__(name="wayang-pipeline", daemon=True)
         self._stop_event = threading.Event()
         self.camera = camera or Camera()
+        if config.CAMERA_DISABLED and camera is None:
+            self.camera.aktif = False
+            self.camera.last_error = "kamera server dinonaktifkan (WAYANG_CAMERA_DISABLED)"
         self.processor = processor or HandProcessor()
         self.models = models or ModelService()
         self.tracker = HandTracker(
@@ -217,37 +220,10 @@ class Pipeline(threading.Thread):
 
     def _olah_tangan(self, hand_id: int, landmarks, frame) -> dict:
         """Satu tangan -> hasil smoother. State 'unknown' kalau belum yakin."""
-        hasil = {
-            "id": hand_id,
-            "gesture": None,
-            "confidence": 0.0,
-            "wrist_x": round(float(landmarks[0][0]), 4),
-            "wrist_y": round(float(landmarks[0][1]), 4),
-            "state": "unknown",
-            "top3": [],
-            "landmarks": [
-                [round(float(p[0]), 4), round(float(p[1]), 4)] for p in landmarks
-            ],
-        }
-
-        try:
-            features = normalize_landmarks(
-                landmarks,
-                image_size=(frame.shape[1], frame.shape[0]),
-            )
-        except ValueError as exc:
-            log.debug("landmark tidak valid: %s", exc)
-            return hasil
-
-        prediction = self.models.predict(features)
-        if prediction is None:
-            return hasil
-
-        result = self._smoother_for(hand_id).update(
-            prediction["label"], prediction["confidence"]
+        return proses_tangan(
+            hand_id,
+            landmarks,
+            (frame.shape[1], frame.shape[0]),
+            self.models,
+            self._smoother_for(hand_id),
         )
-        hasil["state"] = result["state"]
-        hasil["gesture"] = result["gesture"]
-        hasil["confidence"] = round(float(result["confidence"]), 4)
-        hasil["top3"] = prediction["top3"]
-        return hasil

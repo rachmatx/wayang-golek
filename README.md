@@ -39,7 +39,7 @@ Pasang Python 3.10–3.12 terlebih dahulu. Dari PowerShell di folder proyek:
 
 `setup.bat` membuat virtual environment dan memasang `requirements.txt`. Untuk pemakaian berikutnya cukup `run.bat`.
 
-Buka **http://127.0.0.1:8000**. Kamera diakses oleh backend Python, bukan browser. Menjalankan frontend lewat `file://` tidak didukung.
+Buka **http://127.0.0.1:8000**. Secara default kamera dibaca backend Python; pengunjung juga bisa memakai kamera browser lewat tombol **Pakai kamera saya** (lihat bagian deploy). Menjalankan frontend lewat `file://` tidak didukung.
 
 ## Linux/macOS atau setup manual
 
@@ -51,6 +51,26 @@ python -m backend.app
 ```
 
 Di Windows, aktivasi manual menggunakan `.venv\Scripts\activate`. Internet diperlukan saat pemasangan paket; setelah dependensi lengkap, panggung dan konten lokal tidak memerlukan layanan eksternal. Membuka tautan sumber tetap memerlukan internet. Perangkat harus memiliki kamera dan memberikan izin yang diperlukan untuk deteksi nyata.
+
+## Deploy ke Railway
+
+Aplikasi ini adalah satu layanan FastAPI yang menyajikan frontend sekaligus API dan WebSocket, jadi cukup satu service Railway:
+
+1. Push branch ini ke GitHub. Di Railway pilih **New Project → Deploy from GitHub repo**, lalu pilih repository dan branch tersebut.
+2. Biarkan builder mendeteksi Python. Versi dibatasi `3.11.11` oleh `runtime.txt`/`.python-version`, dependensi dipasang dari `requirements.txt`, lalu perintah di `Procfile` (`python -m backend.app`) yang dijalankan. `config.py` membaca `PORT` yang disuntik Railway dan bind ke `0.0.0.0`, jadi tidak perlu mengubah start command di dashboard.
+3. Tambahkan environment variable `WAYANG_CAMERA_DISABLED=1` supaya backend tidak berulang kali mencoba membuka webcam yang tidak ada di server cloud.
+4. Buka domain publik yang diberikan Railway (`<service>.up.railway.app`). Periksa status **terhubung** di kanan atas dan `GET /api/health` yang mengembalikan `"status": "ok"`.
+5. Untuk domain sendiri, buka **Settings → Domains → Custom Domain** dan ikuti petunjuk DNS Railway. Sertifikat HTTPS otomatis, sehingga koneksi WebSocket memakai `wss://`.
+
+### Kamera pada aplikasi yang di-deploy
+
+Server cloud tidak punya webcam. Klik **Pakai kamera saya** di panduan mulai atau di **Pengaturan → Kamera browser**:
+
+- Deteksi tangan (MediaPipe Tasks Vision) berjalan di perangkat pengunjung. Aset WASM, model pelacak, dan bundle-nya disajikan aplikasi sendiri (`/js/vendor/mediapipe/...`, `/api/hand-model`), tidak bergantung CDN.
+- Yang dikirim ke backend hanya 21 landmark per tangan lewat WebSocket. Frame kamera tidak diunggah dan tidak direkam.
+- Klasifikasi MLP/RF, ambang keyakinan, dan smoother tetap di backend, memakai kode yang sama dengan kamera server.
+- Izin kamera diminta hanya setelah tombol ditekan; kamera browser memerlukan HTTPS (atau `localhost`). Tombol kamera / `K` menyalakan dan mematikan kamera browser selama mode ini aktif. **Kembali ke kamera server** tersedia di Pengaturan.
+- Mode latihan tanpa kamera (`D`) tetap bekerja walau kamera tidak diberikan.
 
 ## Kendali
 
@@ -115,6 +135,7 @@ python backend/tools/test_model_service.py
 python backend/tools/test_kamera.py
 python backend/tools/test_dua_tangan.py
 python backend/tools/test_p2_model.py
+python backend/tools/test_browser_session.py
 ```
 
 Uji model menggunakan sampel dataset dan berbeda dari pengujian webcam langsung. Kamera nyata, pencahayaan ruang presentasi, serta suara Indonesia perlu diperiksa pada perangkat demo.

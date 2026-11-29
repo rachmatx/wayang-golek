@@ -16,8 +16,17 @@ MODEL_DIR = Path(os.environ.get("WAYANG_MODEL_DIR", str(BASE_DIR / "models")))
 GESTURE_MAP_PATH = SHARED_DIR / "gesture_map.json"
 
 # --- Server ---------------------------------------------------------------
-HOST = os.environ.get("WAYANG_HOST", "127.0.0.1")
-PORT = int(os.environ.get("WAYANG_PORT", "8000"))
+# Railway (dan platform serupa) menyuntik PORT dan mengharapkan aplikasi
+# mendengar di 0.0.0.0. Lokal tetap 127.0.0.1:8000 supaya tidak terekspos.
+_PLATFORM_PORT = os.environ.get("PORT")
+HOST = os.environ.get("WAYANG_HOST", "0.0.0.0" if _PLATFORM_PORT else "127.0.0.1")
+PORT = int(os.environ.get("WAYANG_PORT", _PLATFORM_PORT or "8000"))
+# Di cloud tidak ada webcam fisik. Set WAYANG_CAMERA_DISABLED=1 supaya pipeline
+# tidak membuang waktu mencoba membuka /dev/video*: pengunjung memakai kamera
+# browser dan hasilnya dikirim lewat WebSocket.
+CAMERA_DISABLED = os.environ.get(
+    "WAYANG_CAMERA_DISABLED", "0"
+).strip().lower() in {"1", "true", "yes", "on"}
 
 # --- Kamera ---------------------------------------------------------------
 CAMERA_INDEX = int(os.environ.get("WAYANG_CAMERA", "0"))

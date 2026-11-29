@@ -183,6 +183,7 @@
           </div>
           <div class="inset-frame">
             <img id="video-feed" src="assets/kamera-off.svg" alt="Preview kamera dan panduan posisi tangan" />
+            <video id="browser-video" playsinline muted autoplay hidden aria-label="Preview kamera browser"></video>
             <canvas id="skeleton" aria-hidden="true"></canvas>
           </div>
         </div>
@@ -206,7 +207,7 @@
           <details class="start-guide" id="start-guide" open>
             <summary>Panduan mulai <span>3 langkah</span></summary>
             <ol><li><strong>Pilih cara bermain.</strong><p>Nyalakan kamera untuk gerak tangan, atau pilih latihan tanpa kamera.</p></li><li><strong>Coba satu gerakan.</strong><p>Tunjukkan telapak terbuka. Di latihan, tekan Telapak atau angka 1.</p></li><li><strong>Atur kenyamananmu.</strong><p>Kalibrasi telunjuk bila titik tengah kurang pas. Langkah ini opsional.</p></li></ol>
-            <div class="start-guide-actions"><button type="button" id="start-practice" disabled>Latihan tanpa kamera</button><button type="button" id="start-calibrate">Sesuaikan gerak</button></div>
+            <div class="start-guide-actions"><button type="button" id="start-browser-camera">Pakai kamera saya</button><button type="button" id="start-practice" disabled>Latihan tanpa kamera</button><button type="button" id="start-calibrate">Sesuaikan gerak</button></div>
             <button type="button" id="start-dismiss" class="text-button">Saya sudah paham</button>
           </details>
           <details class="gesture-disclosure" id="studio-gesture-guide" open>
@@ -268,6 +269,13 @@
                 <option value="">memindai kamera…</option>
               </select>
               <button type="button" class="tombol" id="kontrol-kamera-segar" title="Pindai ulang device kamera">Pindai ulang</button>
+            </div>
+          </div>
+          <div class="kontrol-baris">
+            <span class="kontrol-label">Kamera browser</span>
+            <div class="kontrol-kamera">
+              <button type="button" class="tombol" id="kontrol-kamera-browser" aria-pressed="false">Pakai kamera saya</button>
+              <p class="hint" id="kamera-browser-hint">Deteksi berjalan di perangkatmu; hanya hasil gestur yang dikirim ke server. Kamera tidak direkam.</p>
             </div>
           </div>
           <div class="kontrol-baris">
@@ -364,6 +372,7 @@
   <script src="js/culture.js?v=0.9.1-r2"></script>
   <script src="js/performance-core.js?v=0.9.1-r2"></script>
   <script src="js/performance.js?v=0.9.1-r2"></script>
+  <script src="js/browser_camera.js?v=0.9.1-r2"></script>
   <script src="js/app.js?v=0.9.1-r2"></script>
   <script src="js/stage.js?v=0.9.1-r2"></script>
   <script src="js/audio-controls.js?v=0.9.1-r2"></script>

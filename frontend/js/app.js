@@ -53,6 +53,10 @@
     kameraAktif: true,
     kameraIndex: null,
     kameraMuat: false,
+    kameraTersedia: false,
+    cameraMode: "server",       // "server" | "browser"
+    browserCamera: null,
+    browserLoading: false,
     characterLoading: false,
     threshold: 0.6,
     slots: null,
@@ -384,6 +388,10 @@
   /* ---------- pesan prediksi ---------- */
   function handlePrediction(message) {
     if (message.type && message.type !== 'prediction') return;
+    // Server menyiarkan hasil kamera server untuk semua koneksi. Jangan
+    // campurkan dengan hasil kamera browser milik klien ini.
+    const scope = message.scope || "server";
+    if (scope !== app.cameraMode) return;
     if (window.Teater && Teater.isReading && Teater.isReading()) return;
     const hands = Array.isArray(message.hands) ? message.hands : [];
 
@@ -808,6 +816,19 @@
     const segar = $("kontrol-kamera-segar");
     if (segar) segar.addEventListener("click", function () { muatKamera(true); });
 
+    const browser = $("kontrol-kamera-browser");
+    if (browser) browser.addEventListener("click", function () {
+      if (app.cameraMode === "browser") kembaliKeKameraServer();
+      else nyalakanKameraBrowser();
+    });
+    const mulai = $("start-browser-camera");
+    if (mulai) mulai.addEventListener("click", function () {
+      if (app.cameraMode === "server") nyalakanKameraBrowser();
+      else if (app.browserCamera && app.browserCamera.isActive()) matikanKameraBrowser();
+      else nyalakanKameraBrowser();
+    });
+
+    updateKameraUI();
     muatKamera(false);
   }
 
@@ -832,10 +853,12 @@
       const data = await response.json();
       isiKamera(data.kameras || [], data.aktif && data.aktif.index);
     } catch (error) {
+      app.kameraTersedia = false;
       pilih.innerHTML = '<option value="">daftar kamera tidak tersedia</option>';
     } finally {
       app.kameraMuat = false;
       if (segar) segar.disabled = false;
+      updateKameraUI();
     }
   }
 
@@ -844,6 +867,7 @@
     if (!pilih) return;
     const aktif = indexAktif === undefined || indexAktif === null ? app.kameraIndex : indexAktif;
     if (aktif !== undefined && aktif !== null) app.kameraIndex = Number(aktif);
+    app.kameraTersedia = daftar.length > 0;
     if (!daftar.length) {
       pilih.innerHTML = '<option value="">tidak ada kamera terdeteksi</option>';
       pilih.disabled = true;
@@ -858,7 +882,119 @@
     pilih.title = "Ganti sumber kamera tanpa menjalankan ulang backend";
   }
 
+  /* ---------- kamera browser (deteksi di perangkat pengunjung) ---------- */
+  function updateKameraUI() {
+    const browser = app.cameraMode === "browser";
+    const aktif = browser && app.browserCamera && app.browserCamera.isActive();
+    const img = $("video-feed");
+    const video = $("browser-video");
+    if (img) img.hidden = browser;
+    if (video) video.hidden = !browser;
+    const pilih = $("kontrol-kamera");
+    const segar = $("kontrol-kamera-segar");
+    if (pilih) pilih.disabled = browser || app.kameraMuat || !app.kameraTersedia;
+    if (segar) segar.disabled = browser;
+    const tombol = $("kontrol-kamera-browser");
+    if (tombol) {
+      tombol.textContent = browser ? "Kembali ke kamera server" : "Pakai kamera saya";
+      tombol.setAttribute("aria-pressed", String(browser));
+    }
+    const mulai = $("start-browser-camera");
+    if (mulai) mulai.textContent = !browser ? "Pakai kamera saya" :
+      (aktif ? "Matikan kamera browser" : "Nyalakan kamera browser");
+  }
+
+  function clearHands() {
+    input.hands = [];
+    input.lastPredictionAt = null;
+    stagePresence.reset();
+    syncInputStatus();
+  }
+
+  async function nyalakanKameraBrowser() {
+    if (app.browserLoading) return;
+    if (!window.BrowserCamera || !window.BrowserCamera.isSupported()) {
+      Panel.setHint("kamera browser tidak tersedia — buka lewat HTTPS atau localhost");
+      return;
+    }
+    app.browserLoading = true;
+    app.cameraMode = "browser";
+    updateKameraUI();
+    // Lepas webcam server supaya tidak menyita CPU/device secara sia-sia.
+    if (app.ws) app.ws.send({ command: "set_camera", on: false });
+    Panel.setHint("menyiapkan kamera browser…");
+    if (!app.browserCamera) {
+      app.browserCamera = window.BrowserCamera.create({
+        video: $("browser-video"),
+        onLandmarks: function (payload) {
+          if (app.cameraMode !== "browser" || !app.ws) return;
+          app.ws.send({
+            command: "browser_landmarks",
+            hands: payload.hands,
+            width: payload.width,
+            height: payload.height,
+          });
+        },
+        onStatus: function () {},
+        onError: function (error) {
+          Panel.setHint("kamera browser: " + (error && error.message ? error.message : error));
+        },
+      });
+    }
+    try {
+      await app.browserCamera.start();
+      app.kameraAktif = true;
+      input.intent = true;
+      input.camera = true;
+      clearHands();
+      Panel.setCamera(true, true);
+      if (window.Teater) Teater.setCamera(true);
+      Panel.setHint("kamera browser aktif — tunjukkan gestur");
+    } catch (error) {
+      app.kameraAktif = false;
+      input.camera = false;
+      Panel.setCamera(false, false);
+      if (window.Teater) Teater.setCamera(false);
+    } finally {
+      app.browserLoading = false;
+      updateKameraUI();
+    }
+  }
+
+  function matikanKameraBrowser() {
+    if (app.browserCamera) app.browserCamera.stop();
+    app.kameraAktif = false;
+    input.intent = false;
+    input.camera = false;
+    clearHands();
+    Panel.setCamera(false, false);
+    if (window.Teater) Teater.setCamera(false);
+    if (app.ws) app.ws.send({ command: "browser_reset" });
+    Panel.setHint("kamera browser dimatikan");
+    updateKameraUI();
+  }
+
+  function kembaliKeKameraServer() {
+    if (app.browserCamera && app.browserCamera.isActive()) matikanKameraBrowser();
+    app.cameraMode = "server";
+    app.cameraStreaming = false;
+    const img = $("video-feed");
+    if (img) img.src = "assets/kamera-off.svg";
+    Panel.setCamera(null, app.kameraAktif);
+    updateKameraUI();
+    kirim({ command: "set_camera", on: true });
+    Panel.setHint("kembali ke kamera server");
+  }
+
   function mintaKamera(hidup) {
+    if (app.cameraMode === "browser") {
+      if (hidup && !(app.browserCamera && app.browserCamera.isActive())) {
+        nyalakanKameraBrowser();
+      } else if (!hidup && app.browserCamera && app.browserCamera.isActive()) {
+        matikanKameraBrowser();
+      }
+      return;
+    }
     const terkirim = kirim({ command: "set_camera", on: hidup });
     /* Kalau tidak ada koneksi, jangan biarkan tombol menempel di state lama.
      * Terhubung lagi, health poll (4 detik) menulis ulang state yang benar. */
@@ -866,6 +1002,9 @@
   }
 
   function ackKamera(message) {
+    // Saat kamera browser aktif, balasan perintah kamera server tidak boleh
+    // menimpa status kamera pengunjung.
+    if (app.cameraMode !== "server") return;
     if (message.command === "set_camera") {
       const hidup = Boolean(message.on);
       if (window.Teater) Teater.setCamera(hidup);
@@ -907,9 +1046,16 @@
   }
 
   function applyHealth(data) {
-    input.camera = data.camera;
     input.modelLoaded = data.model_loaded;
     input.tracker = data.components && data.components.mediapipe;
+    if (app.cameraMode === "browser") {
+      // Kamera server tidak dipakai; gambar dan statusnya berasal dari browser.
+      if (data.model_loaded === false) {
+        Panel.setHint("model P2 belum terpasang — backend jalan tanpa model");
+      }
+      return;
+    }
+    input.camera = data.camera;
     Panel.setCamera(data.camera, data.camera_aktif !== false);
     const img = $("video-feed");
     if (!img) return;
@@ -943,6 +1089,10 @@
       rfButton.title = rfButton.disabled ? "model RF belum ada di folder models/" : "";
     }
 
+    if (data.camera === false && data.camera_aktif !== false && window.BrowserCamera &&
+        window.BrowserCamera.isSupported()) {
+      Panel.setHint("kamera server tidak tersedia — pakai kamera browser lewat tombol “Pakai kamera saya”");
+    }
     if (data.model_loaded === false && app.source === "live") {
       Panel.setHint("model P2 belum terpasang — backend jalan tanpa model, coba mode latihan (D)");
     }

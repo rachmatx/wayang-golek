@@ -24,8 +24,10 @@ def hand_message(hand: dict) -> dict:
     }
 
 
-def prediction_message(snapshot: dict) -> dict:
-    return {
+def prediction_message(snapshot: dict, scope: str | None = None) -> dict:
+    """Bentuk pesan prediksi. `scope='browser'` menandai hasil koneksi
+    kamera browser (bukan siaran global dari kamera server)."""
+    message = {
         "type": "prediction",
         "hands": [hand_message(hand) for hand in (snapshot.get("hands") or [])],
         "fps": snapshot["fps"],
@@ -33,3 +35,6 @@ def prediction_message(snapshot: dict) -> dict:
         "model_loaded": snapshot["model_loaded"],
         "camera": snapshot["camera"],
     }
+    if scope:
+        message["scope"] = scope
+    return message
