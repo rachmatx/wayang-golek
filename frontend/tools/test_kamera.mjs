@@ -85,6 +85,14 @@ test("kamera browser punya kontrol, preview lokal, dan modul deteksi", function 
     "deteksi bergantung pada layanan eksternal");
 });
 
+test("laci teknis tidak memotong kartu hasil", function () {
+  assert.match(css, /\.laci-isi\s*\{[^}]*display:\s*flex/, "isi laci harus tumpukan flex");
+  assert.match(css, /\.laci \.kartu-hasil\s*\{[^}]*min-height:\s*auto/,
+    "kartu hasil tidak boleh menyusut di bawah isinya");
+  assert.doesNotMatch(css, /\.laci-isi\s*\{[^}]*display:\s*grid/,
+    "grid membuat baris kartu ter-stretch dan hint menimpa kartu bawah");
+});
+
 test("kamera browser menjadi mode awal saat kamera server tidak ada", function () {
   assert.match(html, /id="kontrol-kamera-server"/, "tidak ada jalur kembali ke kamera server");
   assert.match(backendApp, /data\["camera_disabled"\] = config\.CAMERA_DISABLED/,

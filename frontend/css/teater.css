@@ -569,19 +569,23 @@ kbd {
 }
 
 .laci-isi {
-  display: grid;
+  /* Dulu grid: baris auto ikut ter-stretch mengikuti tinggi laci, sehingga
+     kartu hasil bisa lebih pendek dari isinya dan hint menimpa kartu bawah. */
+  display: flex;
+  flex-direction: column;
   gap: 14px;
   padding: 16px 18px 26px;
   overflow: auto;
 }
 
 .laci .kartu {
+  flex: 0 0 auto;
   padding: 15px 16px 17px;
 }
 
 .laci .kartu-hasil {
   overflow: visible;
-  min-height: 0;
+  min-height: auto;
 }
 
 .laci-backdrop {

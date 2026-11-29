@@ -63,6 +63,13 @@ Setelah commit perbaikan ini, Railway perlu menjalankan deploy ulang dari commit
 - Total `node --test frontend/tools/test_*.mjs`: **208 lulus, 0 gagal**.
 - QA browser: saat **Tonton contoh** dengan P2 Bagong, jaringan memuat `assets/audio/dialog/bagong/lakon-01-jempol-reply.mp3` dan `lakon-02-telunjuk-reply.mp3` (206), bukan TTS.
 
+## Perbaikan tata letak laci teknis
+
+- `.laci-isi` diubah dari grid menjadi flex column; kartu tidak lagi terkena `stretch` baris grid saat tinggi laci penuh.
+- `.laci .kartu` memakai `flex: 0 0 auto` dan `.laci .kartu-hasil` memakai `min-height: auto`, sehingga hint tetap di dalam kartu.
+- Di viewport 508×904 dengan kamera server dinonaktifkan, sebelum perbaikan hint melampaui kartu sebesar 14 px dan menimpa kartu bawah; sesudah perbaikan hint berada di dalam kartu (18 px ruang) dengan jarak 14 px antarkartu.
+- `node --test frontend/tools/test_*.mjs`: **209 lulus, 0 gagal**.
+
 ## Batas verifikasi
 
 - Deploy sungguhan ke Railway belum dijalankan dari mesin ini (CLI tidak terpasang / belum terautentikasi). Konfigurasi diverifikasi lewat server lokal dengan variabel lingkungan yang sama.
