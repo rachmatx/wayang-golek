@@ -1,6 +1,7 @@
 /* dialog_audio.js — peta berkas audio dialog: karakter + teks persis -> berkas.
  * Dibangkitkan dari js/dialog.js; berkasnya di assets/audio/dialog/<karakter>/.
- * Baris tanpa entri di sini diucapkan voice.js lewat speechSynthesis. */
+ * Dipakai juga oleh story_voice.js untuk lakon. Baris tanpa entri di sini
+ * diucapkan voice.js lewat speechSynthesis. */
 (function () {
   "use strict";
   window.DialogAudio = {

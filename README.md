@@ -9,7 +9,7 @@ Versi 0.9.1 berada di branch `main` dan siap di-deploy ke Railway. [Rencana](doc
 - Aksen SFX mengikuti persiapan, puncak dan pulihnya gerak tiap tokoh. Langkah hanya berbunyi saat wayang berpindah. P2 punya aksen sendiri, termasuk ketika membalas gestur yang sama.
 - Bunyi yang terlalu berdekatan dibatasi; maksimum enam sumber SFX aktif dan kompresor SFX mengurangi lonjakan. Jeda, keluar lakon, ganti tokoh serta mute membatalkan bunyi aktif. Musik tetap memakai kanal independen.
 
-- Lakon mini orisinal **Perkenalan di Kelir**: contoh otomatis dengan tempo mengikuti penyelesaian dialog, tiga adegan, sembilan langkah. **Mainkan lakon** menunggu gestur P1; P2 memberi balasan bergantian. Jeda, ambil alih, lewati langkah, ulangi dan keluar tersedia di panel bawah panggung.
+- Lakon mini orisinal **Perkenalan di Kelir**: contoh otomatis dengan tempo mengikuti penyelesaian dialog, tiga adegan, sembilan langkah. **Mainkan lakon** menunggu gestur P1; P2 memberi balasan bergantian. Jeda, ambil alih, lewati langkah, ulangi dan keluar tersedia di panel bawah panggung. Dialog lakon memakai rekaman manual yang sudah ada untuk tokoh yang punya suara; teks balon mengikuti kalimat yang diputar. Semar dan Bagong tetap memakai TTS perangkat.
 - Lakon menjaga jarak antartokoh dan menggunakan langkah yang lebih pelan. Mode bebas tetap dapat saling melintas. Saat keluar, jumlah pemain, sumber input, pemain latihan, posisi dan arah sebelumnya dipulihkan; pose kembali netral. Pilihan tokoh tidak diganti.
 - Pergantian frase menyambung dari sudut sendi terakhir selama 240 ms; badan tetap kaku. Lakon dan gerak berhenti ketika tab disembunyikan atau panel modal dibuka. Menutup panel tidak membatalkan jeda manual.
 

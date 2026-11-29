@@ -300,6 +300,10 @@
       if(window.Teater&&Teater.resetInput)Teater.resetInput();
       app.players.forEach(function(p) {cancelAuto(p);cancelNeutral(p);p.lastGesture=null;});
     };
+    function teksLakon(pemain, cue) {
+      if (!window.StoryVoice || !cue) return cue && cue.text;
+      return window.StoryVoice.line(pemain.karakter, cue.gesture, cue.role, cue.text);
+    }
     return {
       snapshot: function() {return {jumlah:app.jumlah,practice:Dummy.isActive(),player:Dummy.player(),players:app.players.map(p=>({x:p.loaded&&p.index<app.jumlah?p.wayang.position():null,facing:p.loaded?p.wayang.facing():(p.index?-1:1)}))};},
       prepare: async function() {
@@ -315,11 +319,12 @@
         const p=app.players[cue.player];cancelAuto(p);cancelNeutral(p);
         if(cue.face) p.wayang.setFacing(cue.face);
         if(Number.isFinite(cue.target)) p.wayang.setStageTarget(cue.target);
-        if(!cue.manual) activateGesture(p,cue.gesture,.5,'story',1,{dialog:cue.text,silent:cue.silent});
-        else if(Teater.say)Teater.say({player:cue.player,char:p.karakter,text:cue.text,source:'story'});
+        const teks = teksLakon(p, cue);
+        if(!cue.manual) activateGesture(p,cue.gesture,.5,'story',1,{dialog:teks,silent:cue.silent});
+        else if(Teater.say)Teater.say({player:cue.player,char:p.karakter,text:teks,source:'story'});
         // Scripted bows return through their authored phrase, without wall-clock auto timers.
       },
-      say: function(cue){const p=app.players[cue.player];Teater.say({player:cue.player,char:p.karakter,text:cue.text,source:'story'});},
+      say: function(cue){const p=app.players[cue.player];Teater.say({player:cue.player,char:p.karakter,text:teksLakon(p,cue),source:'story'});},
       cancel: cancel,
       syncSource: function(){onSocketStatus(input.connection);},
       freeze: function() {app.players.forEach(p=>{p.wayang.setStageTarget(null);p.wayang.applyPose('kepalan',true);if(p.wayang.cancelCues)p.wayang.cancelCues();p.gesture='kepalan';});},

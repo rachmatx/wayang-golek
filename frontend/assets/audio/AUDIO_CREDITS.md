@@ -55,6 +55,8 @@ Musik latar lama merupakan sampel lintas tradisi; **bukan** rekaman autentik khu
 
 Semar dan Bagong menggunakan naskah original aplikasi serta profil suara browser yang berbeda. Ketersediaan suara Indonesia bergantung pada perangkat. Tidak memakai ulang rekaman Cepot sebagai suara Bagong. Karakter lama dan berkasnya tetap menjadi arsip teknis.
 
+Pembaruan 29 November 2026: lakon mini memakai kembali berkas dialog di atas. Setiap giliran lakon dipetakan ke baris manual dengan gestur dan nomor giliran yang sama (`js/story_voice.js`), dan teks balon ikut diganti supaya caption cocok dengan audio. Tidak ada berkas audio baru. Semar dan Bagong tetap memakai TTS perangkat karena tidak memiliki koleksi rekaman.
+
 ## Kontrol audio v0.3.1 — 18 November 2026
 
 Audio kini dapat diatur melalui tombol Audio di dekat panggung: dialog, musik, dan SFX mempunyai toggle serta volume sendiri. Untuk pengunjung baru, musik siap menyala pelan setelah panggung dibuka; pilihan mati yang pernah disimpan tetap dihormati. Asal rekaman di atas tetap berlaku, termasuk keterangannya sebagai sampel lintas tradisi. Tidak ada aset audio baru atau perubahan klaim budaya pada tahap ini.

@@ -54,6 +54,13 @@ Perbaikan yang diterapkan:
 
 Setelah commit perbaikan ini, Railway perlu menjalankan deploy ulang dari commit terbaru `main`, bukan build lama.
 
+## Suara dialog lakon
+
+- `frontend/js/story_voice.js` memetakan giliran lakon ke baris manual dengan gestur dan nomor giliran yang sama; `app.js` memakainya untuk teks balon dan perintah `Teater.say`.
+- Berkas MP3 yang dipakai sudah ada di `assets/audio/dialog/<karakter>/`; tidak ada aset baru.
+- `node --test frontend/tools/test_story_voice.mjs`: 4 pemeriksaan lolos (pemetaan keempat tokoh berkas, lead/reply berbeda, fallback Semar/Bagong dan gestur tak dikenal, sambungan di app.js/index.html).
+- Total `node --test frontend/tools/test_*.mjs`: **207 lulus, 0 gagal**.
+
 ## Batas verifikasi
 
 - Deploy sungguhan ke Railway belum dijalankan dari mesin ini (CLI tidak terpasang / belum terautentikasi). Konfigurasi diverifikasi lewat server lokal dengan variabel lingkungan yang sama.
