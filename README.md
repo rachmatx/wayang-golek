@@ -2,7 +2,7 @@
 
 Panggung budaya interaktif berbasis webcam dan gestur tangan. Kenali tokoh, cengkok, musik, serta tradisi masyarakat Jawa Timuran, lalu mainkan wayang sendiri atau berduet.
 
-Pengembangan versi 0.9.1 berada di branch `feat/jatim-stage-motion-v03`. [Rencana](docs/superpowers/plans/2026-11-18-wayang-kulit-jatim.md) · [Riset](docs/research/2026-11-18-wayang-kulit-jawa-timuran.md).
+Versi 0.9.1 berada di branch `main` dan siap di-deploy ke Railway. [Rencana](docs/superpowers/plans/2026-11-18-wayang-kulit-jatim.md) · [Riset](docs/research/2026-11-18-wayang-kulit-jawa-timuran.md) · [Verifikasi deploy](docs/verification/2026-11-29-railway-deploy.md).
 
 ## Fitur
 
@@ -56,7 +56,7 @@ Di Windows, aktivasi manual menggunakan `.venv\Scripts\activate`. Internet diper
 
 Aplikasi ini adalah satu layanan FastAPI yang menyajikan frontend sekaligus API dan WebSocket, jadi cukup satu service Railway:
 
-1. Push branch ini ke GitHub. Di Railway pilih **New Project → Deploy from GitHub repo**, lalu pilih repository dan branch tersebut.
+1. Push `main` ke GitHub. Di Railway pilih **New Project → Deploy from GitHub repo**, lalu pilih repository dan branch `main`.
 2. Biarkan builder mendeteksi Python. Versi dibatasi `3.11.11` oleh `runtime.txt`/`.python-version`, dependensi dipasang dari `requirements.txt`, lalu perintah di `Procfile` (`python -m backend.app`) yang dijalankan. `config.py` membaca `PORT` yang disuntik Railway dan bind ke `0.0.0.0`, jadi tidak perlu mengubah start command di dashboard.
 3. Tambahkan environment variable `WAYANG_CAMERA_DISABLED=1` supaya backend tidak berulang kali mencoba membuka webcam yang tidak ada di server cloud.
 4. Buka domain publik yang diberikan Railway (`<service>.up.railway.app`). Periksa status **terhubung** di kanan atas dan `GET /api/health` yang mengembalikan `"status": "ok"`.
