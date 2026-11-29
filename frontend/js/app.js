@@ -59,6 +59,7 @@
     cameraPreference: null,
     browserCamera: null,
     browserLoading: false,
+    browserError: "",
     characterLoading: false,
     threshold: 0.6,
     slots: null,
@@ -935,6 +936,7 @@
       return;
     }
     app.browserLoading = true;
+    app.browserError = "";
     app.cameraMode = "browser";
     simpanCameraMode("browser");
     updateKameraUI();
@@ -955,7 +957,9 @@
         },
         onStatus: function () {},
         onError: function (error) {
-          Panel.setHint("kamera browser: " + (error && error.message ? error.message : error));
+          app.browserError = "kamera browser: " +
+            (error && error.message ? error.message : error);
+          Panel.setHint(app.browserError);
         },
       });
     }
@@ -969,10 +973,15 @@
       if (window.Teater) Teater.setCamera(true);
       Panel.setHint("kamera browser aktif — tunjukkan gestur");
     } catch (error) {
+      if (!app.browserError) {
+        app.browserError = "kamera browser: " +
+          (error && error.message ? error.message : error);
+      }
       app.kameraAktif = false;
       input.camera = false;
       Panel.setCamera(false, false);
       if (window.Teater) Teater.setCamera(false);
+      Panel.setHint(app.browserError);
     } finally {
       app.browserLoading = false;
       updateKameraUI();
@@ -980,6 +989,7 @@
   }
 
   function matikanKameraBrowser() {
+    app.browserError = "";
     simpanCameraMode("browser");
     if (app.browserCamera) app.browserCamera.stop();
     app.kameraAktif = false;
@@ -995,6 +1005,7 @@
 
   function kembaliKeKameraServer() {
     if (app.browserCamera && app.browserCamera.isActive()) matikanKameraBrowser();
+    app.browserError = "";
     simpanCameraMode("server");
     app.cameraMode = "server";
     app.cameraStreaming = false;
@@ -1090,6 +1101,8 @@
       // Kamera server tidak dipakai; gambar dan statusnya berasal dari browser.
       if (data.model_loaded === false) {
         Panel.setHint("model P2 belum terpasang — backend jalan tanpa model");
+      } else if (app.browserError) {
+        Panel.setHint(app.browserError);
       } else if (!app.browserLoading && !(app.browserCamera && app.browserCamera.isActive())) {
         Panel.setHint("kamera browser siap — klik “Pakai kamera saya” untuk mengizinkan kamera");
       }
