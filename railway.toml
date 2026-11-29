@@ -1,0 +1,11 @@
+# Config as Code Railway. Start command didefinisikan eksplisit karena
+# Railpack terbaru tidak lagi menganggap Procfile sebagai sumber utama.
+[build]
+builder = "RAILPACK"
+
+[deploy]
+startCommand = "python -m backend.app"
+healthcheckPath = "/api/health"
+healthcheckTimeout = 300
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 5

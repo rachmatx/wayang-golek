@@ -57,7 +57,7 @@ Di Windows, aktivasi manual menggunakan `.venv\Scripts\activate`. Internet diper
 Aplikasi ini adalah satu layanan FastAPI yang menyajikan frontend sekaligus API dan WebSocket, jadi cukup satu service Railway:
 
 1. Push `main` ke GitHub. Di Railway pilih **New Project → Deploy from GitHub repo**, lalu pilih repository dan branch `main`.
-2. Biarkan builder mendeteksi Python. Versi dibatasi `3.11.11` oleh `runtime.txt`/`.python-version`, dependensi dipasang dari `requirements.txt`, lalu perintah di `Procfile` (`python -m backend.app`) yang dijalankan. `config.py` membaca `PORT` yang disuntik Railway dan bind ke `0.0.0.0`, jadi tidak perlu mengubah start command di dashboard.
+2. Biarkan builder mendeteksi Python. Versi dibatasi `3.11.11` oleh `runtime.txt`/`.python-version`, dependensi dipasang dari `requirements.txt`. Start command `python -m backend.app` didefinisikan eksplisit di `railway.toml` dan `railpack.json` (Procfile tetap disertakan sebagai fallback). `config.py` membaca `PORT` yang disuntik Railway dan bind ke `0.0.0.0`, jadi tidak perlu mengubah start command di dashboard. Kalau build tetap melaporkan *No start command detected*, isi manual **Settings → Deploy → Start Command** dengan `python -m backend.app`.
 3. Tambahkan environment variable `WAYANG_CAMERA_DISABLED=1` supaya backend tidak berulang kali mencoba membuka webcam yang tidak ada di server cloud.
 4. Buka domain publik yang diberikan Railway (`<service>.up.railway.app`). Periksa status **terhubung** di kanan atas dan `GET /api/health` yang mengembalikan `"status": "ok"`.
 5. Untuk domain sendiri, buka **Settings → Domains → Custom Domain** dan ikuti petunjuk DNS Railway. Sertifikat HTTPS otomatis, sehingga koneksi WebSocket memakai `wss://`.

@@ -32,6 +32,19 @@ Satu layanan FastAPI menyajikan frontend, API, dan WebSocket. Backend menyimpan 
   - Tombol start mengaktifkan kamera browser; toggle mati/nyalakan dan **Kembali ke kamera server** berhasil; track kamera dilepas saat kembali.
   - Daftar jaringan tidak memuat permintaan ke CDN atau layanan eksternal lain.
 
+## Insiden build Railway dan perbaikannya
+
+Deploy pertama di Railway gagal dengan log: *Detected Python → Using pip → No start command detected*. Railpack terbaru memakai `Procfile` hanya sebagai fallback dan mengharapkan start command lewat `railpack.json` atau konfigurasi Railway. Commit yang ditampilkan Railway (`58ca195f`) juga bukan commit `main` saat ini.
+
+Perbaikan yang diterapkan:
+
+- `railpack.json`: `deploy.startCommand = "python -m backend.app"`, `provider = "python"`.
+- `railway.toml`: `deploy.startCommand = "python -m backend.app"`, healthcheck `/api/health`, restart `ON_FAILURE`.
+- `Procfile` tetap dipertahankan untuk builder lama.
+- README diperbarui: deploy dari `main`, termasuk fallback start command manual di dashboard.
+
+Setelah commit perbaikan ini, Railway perlu menjalankan deploy ulang dari commit terbaru `main`, bukan build lama.
+
 ## Batas verifikasi
 
 - Deploy sungguhan ke Railway belum dijalankan dari mesin ini (CLI tidak terpasang / belum terautentikasi). Konfigurasi diverifikasi lewat server lokal dengan variabel lingkungan yang sama.
